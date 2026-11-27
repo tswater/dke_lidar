@@ -46,16 +46,16 @@ for k in p20150606dke.keys():
     dkes.append(np.nanstd(p20150606dke[k]))
 
 # %%
-with open(proot+'/pickle_network/base.pkl', 'rb') as file:
-    base = pickle.load(file)
-with open(proot+'/pickle_network/corrs.pkl', 'rb') as file:
+with open(proot+'/pickle_tsw/corrs.pkl', 'rb') as file:
     corrs = pickle.load(file)
-with open(proot+'/pickle_network/dkebase.pkl', 'rb') as file:
+with open(proot+'/pickle_tsw/dke_mke_tke_tsw.pkl', 'rb') as file:
     dkebase = pickle.load(file)
-with open(proot+'/pickle_network/hets.pkl', 'rb') as file:
+with open(proot+'/pickle_tsw/hets.pkl', 'rb') as file:
     hets = pickle.load(file)
-with open(proot+'/pickle_network/nets.pkl', 'rb') as file:
+with open(proot+'/pickle_tsw/nets.pkl', 'rb') as file:
     nets = pickle.load(file)
+
+# %%
 
 # %%
 ht=[]
@@ -148,6 +148,30 @@ plt.hist(mk)
 
 # %%
 plt.hist(dk)
+
+# %% [markdown]
+# # Confirm Jason's Heat Flux is Wrong
+# Wait its actually good and correct? Yay!
+
+# %%
+date = 'fr2_20180811_01'
+loc = '/run/media/tswater/Elements/LES/'
+fptrim = nc.Dataset(loc+'trim/trim'+date+'.nc','r')
+fpcomp = nc.Dataset(loc+'compressed/'+date+'/diag_d01_2018-08-11_23_compress.nc','r') 
+
+# %%
+idx = 66
+dt = fptrim['wqv'][idx,:]
+wp = fpcomp['AVV_W'][0,:,:,:]
+wbar = np.mean(wp,axis=(1,2))
+for i in range(226):
+    wp[i,:,:] = wp[i,:,:]-wbar[i]
+dn = np.mean(fpcomp['AVV_QV'][0,:,:,:]*(wp),axis=(1,2))
+
+# %%
+plt.plot(dt)
+plt.plot(dn)
+plt.plot(dt+dn)
 
 # %% [markdown]
 # # MsKE Redo

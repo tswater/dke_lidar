@@ -3,13 +3,16 @@ import numpy as np
 import netCDF4 as nc
 import os
 
+#### Parameters, folders and constants
 lesdir ='/home/tsw35/xSot_shared/LES_3D/clasp/fr2/'
-lesdirt='/home/tsw35/xSot_shared/LES_3D/clasp/trim/'
 outfile='/home/tsw35/soteria/dke_lidar/pickle_tsw/dke_mke_tke_tsw.pkl'
 netfile='/home/tsw35/soteria/dke_lidar/pickle_tsw/nets.pkl'
 
+nets = [] # network sizes to check
+niters = 100 # number of network iterations
+
+#### Prep
 daylist=[]
-daylist.sort()
 
 for day in os.listdir(lesdir):
     if '_01' in day:
@@ -17,7 +20,58 @@ for day in os.listdir(lesdir):
     else:
         daylist.append(day)
 
-out={}
+daylist.sort()
+
+#### Random Network Preparation
+
+net_x = np.zeros((len(nets),niters))
+net_y = np.zeros((len(nets),niters))
+
+#### Processing
+for day in daylist:
+    print('Asessing '+day,flush=True)
+
+    # kinetic energies
+    dkez_hmg = np.zeros((15,226))
+    dkez_het = np.zeros((15,226))
+    dkexy_hmg = np.zeros((15,226))
+    dkexy_het = np.zeros((15,226))
+
+    mkez_hmg = np.zeros((15,226))
+    mkez_het = np.zeros((15,226))
+    mkexy_hmg = np.zeros((15,226))
+    mkexy_het = np.zeros((15,226))
+
+    # dispersive fluxes
+    dwq_hmg = np.zeros((15,226))
+    dwq_het = np.zeros((15,226))
+    dwt_hmg = np.zeros((15,226))
+    dwt_het = np.zeros((15,226))
+
+    wq_hmg = np.zeros((15,226))
+    wq_het = np.zeros((15,226))
+    wt_hmg = np.zeros((15,226))
+    wt_het = np.zeros((15,226))
+
+    # network values
+    net_dke_hmg = np.zeros((len(nets),niters))
+    net_mke_hmg = np.zeros((len(nets),niters))
+    net_dwq_hmg = np.zeros((len(nets),niters))
+    net_dwt_hmg = np.zeros((len(nets),niters))
+
+    # Surface Characteristics
+    wq0 = np.zeros((15,))
+    wt0 = np.zeros((15,))
+    cov_wq0 = np.zeros((15,))
+    cov_wt0 = np.zeros((15,))
+    mean_tsk = np.zeros((15,))
+    cov_tsk = np.zeros((15,))
+    alpha = np.zeros((15,))
+    hlength = np.zeros((15,))
+
+
+
+
 
 def get_les_dke(u,v,w,z,rho):
     dke=np.zeros((226,))
@@ -55,7 +109,6 @@ for day in daylist:
     dy=day[10:12]
 
     i=0
-    fp_tke=nc.Dataset(lesdirt+'trim'+day+'.nc','r')
     for hour in [15,16,17,18,19,20]:
         print('   '+str(hour)+':',end='',flush=True)
         fp=nc.Dataset(lesdir+day+'/diag_d01_'+yr+'-'+mn+'-'+dy+'_'+str(hour)+':00:00','r')
@@ -65,13 +118,7 @@ for day in daylist:
         z=fp['AVP_Z'][0,:]
         rho=fp['AVP_RHO'][0,:]
         dke_[i,:],mke_[i,:],weight_[i,:],idx_[i]=get_les_dke(u,v,w,z,rho)
-        
-        # Now get TKE from other file
-        idx_tke=int(18+(hour-15)*6)
-        w2tke=fp_tke['w2'][idx_tke,:]
-        w2fix=(w2tke[0:-1]+w2tke[1:])/2
-        tke_[i,:]=0.5*(fp_tke['u2'][idx_tke,:]+fp_tke['v2'][idx_tke,:]+w2fix)
-        
+
         print('*',end='',flush=True)
         for j in range(len(netlist)):
             nsz=netlist[j]
@@ -104,7 +151,6 @@ for day in daylist:
         fp.close()
         i=i+1
         print()
-    fp_tke.close()
     dke_=(weight_*dke_)
     mke_=(weight_*mke_)
     tke_=(weight_*tke_)

@@ -54,7 +54,6 @@ lonlat={'E37':[-97.927376, 36.3109],
         'C1':[-97.48658, 36.605293]}
 
 # %%
-fles.keys()
 
 # %%
 tot={}
@@ -68,11 +67,14 @@ for d in fnc['date'][:]:
 
 # %%
 for k in tot.keys():
-    if tot[k]>=3:
+    if tot[k]==2:
         print(k)
 
+# %%
+tot
 
-# %% [markdown]
+
+# %% [markdown] jp-MarkdownHeadingCollapsed=true
 # # LES Example Profiles + DKE
 
 # %% [markdown]

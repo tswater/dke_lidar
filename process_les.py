@@ -31,6 +31,7 @@ net_y = np.zeros((len(nets),niters))
 for day in daylist:
     print('Asessing '+day,flush=True)
 
+    ### Initialize data you want to read
     # kinetic energies
     dkez_hmg = np.zeros((15,226))
     dkez_het = np.zeros((15,226))
@@ -48,10 +49,15 @@ for day in daylist:
     dwt_hmg = np.zeros((15,226))
     dwt_het = np.zeros((15,226))
 
+    # turbulent fluxes (Verified Jason's are real)
     wq_hmg = np.zeros((15,226))
     wq_het = np.zeros((15,226))
     wt_hmg = np.zeros((15,226))
     wt_het = np.zeros((15,226))
+
+    # other profiles
+    density = np.zeros((15,226))
+    height = np.zeros((226,))
 
     # network values
     net_dke_hmg = np.zeros((len(nets),niters))
@@ -70,6 +76,7 @@ for day in daylist:
     hlength = np.zeros((15,))
 
 
+    # calculate dke and mke profiles
 
 
 

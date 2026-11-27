@@ -169,6 +169,11 @@ for i in range(226):
 dn = np.mean(fpcomp['AVV_QV'][0,:,:,:]*(wp),axis=(1,2))
 
 # %%
+a = ['ab','bc','hi','lo']
+a = np.array(a)
+np.where(a=='ab')[0][0]
+
+# %%
 plt.plot(dt)
 plt.plot(dn)
 plt.plot(dt+dn)

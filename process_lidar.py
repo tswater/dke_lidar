@@ -514,15 +514,17 @@ for k in klist:
     out['weighting'][di,:,:]=weight[:]
     out['DWQ'][di,:,:]=weight*np.nanmean(wp*qp,axis=0)
     out['DWT'][di,:,:]=weight*np.nanmean(wp*tp,axis=0)
+    print('COMPLETE')
 
     ########## SURFACE FLUX PROCESSING ##########
     # average across all sites in domain
     # there are two different data sources with different time periods
     # I use f1 and f2 to check to see if either exists
     # both are 48 timesteps, 30 minutes each
-    lh = np.zeros((len(out['hours']),))
-    sh = np.zeros((len(out['hours']),))
-    nflx = np.zeros((2,len(out['hours']))) # cumulative counter for number of valid flux values; used to average
+    lh = np.zeros((len(out['hour']),))
+    sh = np.zeros((len(out['hour']),))
+    nflx = np.zeros((2,len(out['hour']))) # cumulative counter for number of valid flux values; used to average
+    print('   Surface Flux processing...',end='',flush=True)
 
     for site in out['sites']:
         # construct filenames
@@ -535,7 +537,7 @@ for k in klist:
             except Exception as e:
                 continue
             # mask for time
-            m = fp['time'][:] > 13*60*60
+            m = fp['time'][:] >= 13*60*60
 
             # get Correct names of variables based on data source
             if '30qc' in f:
@@ -545,29 +547,52 @@ for k in klist:
                 shname = 'sensible_heat_flux'
                 lhname = 'latent_flux'
 
+
             # read data
-            lhtmp = fp[lhname][:][m]
-            shtmp = fp[shname][:][m]
+            lhtmp = fp[lhname][:]
+            shtmp = fp[shname][:]
+            if (len(lhtmp)!=48) or (len(shtmp)!=48):
+                if debug:
+                    print('    Surface Flux Data Error on '+k[0:8]+' with file '+f)
+                continue
+            lhtmp = lhtmp[m]
+            shtmp = shtmp[m]
+
 
             # hourly average
             lhtmp = (lhtmp[::2]+lhtmp[1::2])/2
-            shtmp = (shtmp[::2]+lhtmp[1::2])/2
+            shtmp = (shtmp[::2]+shtmp[1::2])/2
+
+            # length checking
+            if (len(lhtmp)!=11) or (len(shtmp)!=11):
+                if debug:
+                    print('    Surface Flux Data Error on '+k[0:8]+' with file '+f)
+                    print('      '+str(m))
+                    print('      '+str(fp['time'][:]))
+                    print('      '+str(fp[lhname][:][m]))
+                    print('      '+str(fp[shname][:][m]))
+                    print(lhtmp)
+                    print(shtmp)
+                continue
 
             # nan handling
             lhtmp[np.isnan(lhtmp)] = 0
             shtmp[np.isnan(lhtmp)] = 0
             lhtmp[lhtmp==-9999] = 0
             shtmp[shtmp==-9999] = 0
-            nflx[0,:] = nflx[0,:]+int(lhtmp!=0)
-            nflx[1,:] = nflx[1,:]+int(shtmp!=0)
+            nflx[0,:] = nflx[0,:]+(lhtmp!=0).astype(int)
+            nflx[1,:] = nflx[1,:]+(shtmp!=0).astype(int)
 
             # add to real
             lh[:] = lh[:]+lhtmp
             sh[:] = sh[:]+shtmp
 
     # change lh from sum to average and store
+    nflx[nflx==0]=0.00001
     out['SH'][di,:]=sh[:]/nflx[1,:]
     out['LH'][di,:]=lh[:]/nflx[0,:]
+
+    print('COMPLETE')
 
     ########### LST PROCESSING ###############
     std=[]

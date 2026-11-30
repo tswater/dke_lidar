@@ -4,9 +4,9 @@ import netCDF4 as nc
 import os
 
 #### Parameters, folders and constants
+lestdir='' # trim directory
 lesdir ='/home/tsw35/xSot_shared/LES_3D/clasp/fr2/'
-outfile='/home/tsw35/soteria/dke_lidar/pickle_tsw/dke_mke_tke_tsw.pkl'
-netfile='/home/tsw35/soteria/dke_lidar/pickle_tsw/nets.pkl'
+outfolder ='/home/tsw35/soteria/dke_lidar/pickle_tsw/dke_mke_tke_tsw.pkl'
 
 nets = [] # network sizes to check
 niters = 100 # number of network iterations
@@ -26,6 +26,7 @@ daylist.sort()
 
 net_x = np.zeros((len(nets),niters))
 net_y = np.zeros((len(nets),niters))
+# FIXME make network
 
 #### Processing
 for day in daylist:
@@ -75,8 +76,14 @@ for day in daylist:
     alpha = np.zeros((15,))
     hlength = np.zeros((15,))
 
-
-    # calculate dke and mke profiles
+    # load core data
+    q=fp['AVV_QV'][:]
+    t=fp['AVV_THV'][:]
+    u=fp['AVV_U'][:]
+    v=fp['AVV_V'][:]
+    w=fp['AVV_W'][:]
+    z=fp['AVP_Z'][0,:]
+    rho=fp['AVP_RHO'][0,:]
 
 
 

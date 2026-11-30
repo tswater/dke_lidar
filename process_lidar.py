@@ -14,7 +14,7 @@ import netCDF4 as nc
 import rasterio
 import os
 from scipy.ndimage import rotate
-import gstools as gs
+from neonutil.tswutil import calculate_length_scale,angle_between
 import warnings
 warnings.simplefilter(action='ignore', category=FutureWarning)
 
@@ -36,31 +36,11 @@ skip_herbie = False
 
 ##########################################################
 ###################### FUNCTIONS #########################
-def exponential(x, a, b):
-    return a * np.exp(-x/b)
-
 def shape2dims(data,dims):
     dimout=()
     for d in data.shape:
         dimout=dimout+(dims[d],)
     return dimout
-
-def calculate_length_scale(z,undef=-9999):
-    np.random.seed(1)
-    ix = np.random.randint(0,z.shape[0],1000)
-    iy = np.random.randint(0,z.shape[1],1000)
-    x = 2000*ix
-    y = 2000*iy
-    field = z[iy,ix]
-    m = file != undef
-    ix = ix[m]
-    iy = iy[m]
-    field = field[m]
-    bins = np.linspace(0,40000,10)
-    bin_center, gamma = gs.vario_estimate((x, y), field, bins)
-    cov = np.max(gamma) - gamma
-    opt, pcov = curve_fit(exponential, bin_center, cov,bounds=([0.9999*np.max(gamma),0],[np.max(gamma), 40000]))
-    return opt[1]
 
 lonlat={'E37':[-97.927376, 36.3109],
         'E41':[-97.08639, 36.879944],
@@ -115,17 +95,6 @@ def upscale(yin,window,isangle=False): # Upscaling Data?
         i = i + window
         count += 1
     return yout
-
-def unit_vector(vector):
-    """ Returns the unit vector of the vector.  """
-    return vector / np.linalg.norm(vector)
-
-def angle_between(v1, v2):
-    if (np.sum(np.isnan(v1))+np.sum(np.isnan(v2)))>0:
-        return float('nan')
-    v1_u = unit_vector(v1)
-    v2_u = unit_vector(v2)
-    return np.arccos(np.clip(np.dot(v1_u, v2_u), -1.0, 1.0))*180/np.pi
 
 ##########################################################
 ################ GOING ##################################

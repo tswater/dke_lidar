@@ -2,10 +2,11 @@ import pickle
 import numpy as np
 import netCDF4 as nc
 import os
+from neonutil.tswutil import calculate_length_scale,angle_between
 
 #### Parameters, folders and constants
-lestdir='' # trim directory
-lesdir ='/home/tsw35/xSot_shared/LES_3D/clasp/fr2/'
+lestdir='/run/media/tswater/Elements/LES/trim/' # trim directory
+lesdir ='/run/media/tswater/Elements/LES/compressed/'
 outfolder ='/home/tsw35/soteria/dke_lidar/pickle_tsw/dke_mke_tke_tsw.pkl'
 
 nets = [] # network sizes to check
@@ -73,17 +74,82 @@ for day in daylist:
     cov_wt0 = np.zeros((15,))
     mean_tsk = np.zeros((15,))
     cov_tsk = np.zeros((15,))
-    alpha = np.zeros((15,))
+    angle_wind = np.zeros((15,))
+    angle_tsk  = np.zeros((15,))
     hlength = np.zeros((15,))
 
-    # load core data
-    q=fp['AVV_QV'][:]
-    t=fp['AVV_THV'][:]
-    u=fp['AVV_U'][:]
-    v=fp['AVV_V'][:]
-    w=fp['AVV_W'][:]
-    z=fp['AVP_Z'][0,:]
-    rho=fp['AVP_RHO'][0,:]
+    ##### LOOP PREPARATIONS
+    # make a list of hours sort of
+    hourlist = []
+    for hour in os.listdir(lesdir+day+'/'):
+        if '_12_' in hour:
+            continue
+        hourlist.append(hour[9:22])
+    hourlist.sort()
+
+    ###### Looooop
+    # read trim files
+    fpt_trim = nc.Dataset(lestdir+'trim'+day[0:-2]+'00','r')
+    fpg_trim = nc.Dataset(lestdir+'trim'+day[0:-2]+'01','r')
+
+    h = 0
+    for hour in hourlist:
+        fpt = nc.Dataset(lesdir+day[0:-2]+'00/'+'diag_d01_'+hour+'_compress.nc','r')
+        fpg = nc.Dataset(lesdir+day[0:-2]+'01/'+'diag_d01_'+hour+'_compress.nc','r')
+
+        # get despersive metrics computed for heterogeneous LES
+        dkez,dkexy,mkez,mkexy,dwq,dwt = get_dispersive_metrics(fpt)
+        dkez_het[h,:]  = dkez[:]
+        dkexy_het[h,:] = dkexy[:]
+        mkez_het[h,:]  = mkez[:]
+        mkexy_het[h,:] = mkexy[:]
+        dwq_het[h,:]   = dwq[:]
+        dwt_het[h,:]   = dwt[:]
+
+        # compute dispersive metrics for homogeneous LES
+        dkez,dkexy,mkez,mkexy,dwq,dwt = get_dispersive_metrics(fpg)
+        dkez_hmg[h,:]  = dkez[:]
+        dkexy_hmg[h,:] = dkexy[:]
+        mkez_hmg[h,:]  = mkez[:]
+        mkexy_hmg[h,:] = mkexy[:]
+        dwq_hmg[h,:]   = dwq[:]
+        dwt_hmg[h,:]   = dwt[:]
+
+        # get needed surface metrics, etc.
+        if h == 0:
+            height[:] = fpg['AVP_Z'][0,:]
+        density[h,:] = fpg['AVP_RHO'][0,:]
+        lh = fpt['AVS_LH'][:]
+        sh = fpt['AVS_LH'][:]
+        tsk = fpt['AVS_TSK'][:]
+
+        wq0[h]       = np.nanmean(lh)
+        wt0[h]       = np.nanmean(sh)
+        cov_wq0[h]   = np.nanstd(lh)/wq0[h]
+        cov_wt0[h]   = np.nanstd(sh)/wt0[h]
+        mean_tsk[h]  = np.nanmean(tsk)
+        cov_tsk[h]   = np.nanstd(tsk)/mean_tsk[h]
+
+        # FIXME get alpha, etc.
+        vector_wind = [np.nanmean(fpt['AVV_U'][0,0:10,:,:]),np.nanmean(fpt['AVV_V'][0,0:10,:,:])]
+        angle_wind[h] = angle_between(vector_wind,[1,0])
+        grad=np.gradient(tsk)
+        vector_tsk = [np.nanmean(grad[0]),np.nanmean(grad[1])]
+        angle_tsk[h] = angle_between(vector_tsk,[1,0])
+
+
+        h = h + 1
+
+
+        # load core data
+        q=fp['AVV_QV'][0,:]
+        t=fp['AVV_THV'][0,:]
+        u=fp['AVV_U'][0,:]
+        v=fp['AVV_V'][0,:]
+        w=fp['AVV_W'][0,:]
+        z=fp['AVP_Z'][0,:]
+        rho=fp['AVP_RHO'][0,:]
+
 
 
 

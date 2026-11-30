@@ -154,19 +154,19 @@ plt.hist(dk)
 # Wait its actually good and correct? Yay!
 
 # %%
-date = 'fr2_20180811_01'
+date = 'fr2_20180811_00'
 loc = '/run/media/tswater/Elements/LES/'
 fptrim = nc.Dataset(loc+'trim/trim'+date+'.nc','r')
 fpcomp = nc.Dataset(loc+'compressed/'+date+'/diag_d01_2018-08-11_23_compress.nc','r') 
 
 # %%
 idx = 66
-dt = fptrim['wqv'][idx,:]
+dt = fptrim['wthl'][idx,:]
 wp = fpcomp['AVV_W'][0,:,:,:]
 wbar = np.mean(wp,axis=(1,2))
 for i in range(226):
     wp[i,:,:] = wp[i,:,:]-wbar[i]
-dn = np.mean(fpcomp['AVV_QV'][0,:,:,:]*(wp),axis=(1,2))
+dn = np.mean(fpcomp['AVV_THV'][0,:,:,:]*(wp),axis=(1,2))
 
 # %%
 a = ['ab','bc','hi','lo']
@@ -177,6 +177,195 @@ np.where(a=='ab')[0][0]
 plt.plot(dt)
 plt.plot(dn)
 plt.plot(dt+dn)
+
+
+# %%
+def unit_vector(vector):
+    """ Returns the unit vector of the vector.  """
+    return vector / np.linalg.norm(vector)
+
+def angle_between(v1, v2):
+    if (np.sum(np.isnan(v1))+np.sum(np.isnan(v2)))>0:
+        return float('nan')
+    v1_u = unit_vector(v1)
+    v2_u = unit_vector(v2)
+    return np.arccos(np.clip(np.dot(v1_u, v2_u), -1.0, 1.0))*180/np.pi
+
+
+
+# %%
+plt.imshow(fpcomp['AVS_TSK'][0,:],cmap='coolwarm')
+plt.colorbar()
+
+# %%
+plt.imshow(upscale_2d(fpcomp['AVS_TSK'][0,:],8),cmap='coolwarm')
+
+# %%
+
+# %%
+import gstools as gs
+from scipy.optimize import curve_fit
+from scipy.stats import circmean
+def exponential(x, a, b):
+    return a * np.exp(-x/b)
+def upscale_2d(data,scl):
+    nx=int(np.ceil(data.shape[0]/scl))
+    ny=int(np.ceil(data.shape[1]/scl))
+    out=np.zeros((nx,ny))
+    for i in range(nx):
+        for j in range(ny):
+            out[i,j] = np.nanmean(data[int(i*scl):int((i+1)*scl),int(j*scl):int((j+1)*scl)])
+    return out
+def getbins(A,B=None,n=31):
+    if not (B is None):
+        bina=getbins(A,n=n)
+        binb=np.zeros((n-1,n))
+        for i in range(n-1):
+            m=(A>bina[i])&(A<bina[i+1])
+            binb[i,:]=getbins(B[m],n=n)
+        return bina,binb
+    else:
+        C=np.sort(A)
+        bins=[]
+        for i in np.linspace(0,len(A)-1,n):
+            i=int(i)
+            bins.append(C[i])
+        return bins
+
+
+
+# %%
+data = upscale_2d(fpcomp['AVS_TSK'][0,:],8)
+
+
+# %%
+def calculate_length_scale(z,dx=1,npnts=None,nbins=10,binopt='equal',undef=-9999):
+    '''
+    z      : 2D data
+    dx     : gridcell size
+    npnts  : number of xy pairs to sample; None means all
+    nbins  : number of bins
+    binopt : "equal" is bins of equal number of points. "linear" is equal width
+    '''
+
+    if npnts is None:
+        ix,iy = np.indices(z.shape)
+        ix = ix.flatten()
+        iy = iy.flatten()
+    else:
+        ix = np.random.randint(0,z.shape[0],npnts)
+        iy = np.random.randint(0,z.shape[1],npnts)
+    x = dx*ix
+    y = dx*iy
+    field = z[ix,iy]
+    m = (field != undef) & (~np.isnan(field))
+    x = x[m]
+    y = y[m]
+    field = field[m]
+
+    if binopt == 'equal':
+        dist=[]
+        for i in range(len(x)):
+            dist.extend(np.sqrt((x[::3]-x[i])**2+(y[::3]-y[i])**2))
+        dist = np.array(dist)
+        dist=dist[(dist<np.nanpercentile(dist,80))]
+        bins = getbins(dist,n=nbins+1)
+    elif binopt == 'linear':
+        bins = np.linspace(0,dx*z.shape[0],nbins+1)
+
+    bin_center, gamma = gs.vario_estimate((x, y), field, bins)
+    cov = np.max(gamma) - gamma
+    opt, pcov = curve_fit(exponential, bin_center, cov,bounds=([0.9999*np.max(gamma),0],[np.max(gamma), np.max(bins)]))
+    return opt[1]
+
+
+# %%
+
+# %%
+
+# %%
+xs=[]
+ys=[]
+h = []
+halt=[]
+for x in range(50):
+    for y in range(50):
+        ys.append(y)
+        xs.append(x)
+
+for p1 in range(len(xs)):
+    for p2 in range(len(xs)):
+        halt.append(np.sqrt((xs[p2]-xs[p1])**2))
+        h.append(np.sqrt((xs[p2]-xs[p1])**2+(ys[p2]-ys[p1])**2))
+
+# %%
+h=np.array(h)
+plt.hist(h[h<np.nanpercentile(h,90)],100)
+plt.show()
+
+# %%
+x,y = np.indices(data.shape)
+
+# %%
+
+# %%
+# %%time
+lhets = []
+for i in range(20):
+    lht = calculate_length_scale(data,2000,nbins=20)
+    lhets.append(lht)
+#print(np.nanstd(lhets)/np.nanmean(lhets))
+#print(np.nanmean(lhets))
+
+# %%
+plt.plot(np.linspace(5,100),lhets)
+
+# %%
+plt.plot(np.linspace(5,100),lhets)
+
+# %%
+
+# %%
+nbins = [10,15,20,25,50]
+lht   = [51431,57434,62367,67258,]
+time  = [3.6,3.55,3.89,4,]
+
+# %%
+nbins = [10,10,10,10,10,15,20,30,50,50,30,20,15,40,100]
+npnts = [20,10,30,40,50,10,10,10,10,30,30,30,30,30,10]
+cov   = [0.056,.0941,.0563,0.046,0.041,.097,0.093,0.105,.109,0.057,0.062,0.062,0.063,0.058,.110]
+lht   = [44822,44055,44717,44610,44591,46203,48246,49511,51331,51001,48286,49325,46711,51418,56039]
+time  = [5.85,1.62,12.7,23.7,38.5,1.65,2.15,2.72,3.77,34.6,22.9,17.3,12.6,32,7]
+
+# %%
+np.array(
+
+# %%
+plt.scatter(nbins,lht)
+
+# %%
+
+# %%
+plt.imshow(fpcomp['AVV_U'][0,0,:],cmap='RdYlBu',vmin=-8,vmax=8)
+plt.colorbar()
+
+# %%
+
+# %%
+plt.imshow(fpcomp['AVV_V'][0,0,:],cmap='RdYlBu',vmin=-8,vmax=8)
+plt.colorbar()
+
+# %%
+vector_wind = [np.nanmean(fpcomp['AVV_U'][0,0:10,:,:]),np.nanmean(fpcomp['AVV_V'][0,0:10,:,:])]
+angle_wind = angle_between(vector_wind,[1,0])
+grad=np.gradient(fpcomp['AVS_TSK'][0,:,:])
+vector_tsk = [np.nanmean(grad[0]),np.nanmean(grad[1])]
+angle_tsk = angle_between(vector_tsk,[1,0])
+
+# %%
+angle_tsk
+
+# %%
 
 # %% [markdown]
 # # MsKE Redo

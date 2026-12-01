@@ -589,7 +589,7 @@ for k in klist:
         tmp[tmp != tmp] = np.mean(tmp[tmp == tmp])
         tmp[tmp == 0] = np.mean(tmp[tmp != 0])
         lst_mesoscale = scipy.ndimage.gaussian_filter(tmp, sigma=3, mode='reflect') # smoother
-        meso_lh = calculate_length_scale(lst_mesoscale,undef=0)
+        meso_lh = calculate_length_scale(lst_mesoscale,dx=2000,nbins=20,undef=0)
 
         std.append(np.nanstd(lst_mesoscale))
         lhet.append(meso_lh)

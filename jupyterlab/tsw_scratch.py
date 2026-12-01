@@ -160,6 +160,18 @@ fptrim = nc.Dataset(loc+'trim/trim'+date+'.nc','r')
 fpcomp = nc.Dataset(loc+'compressed/'+date+'/diag_d01_2018-08-11_23_compress.nc','r') 
 
 # %%
+fptrim['time'][66]-fptrim['time'][0]
+
+# %%
+11*60
+
+# %%
+fpcomp['XTIME'][:]
+
+# %%
+fptrim['wqv']
+
+# %%
 idx = 66
 dt = fptrim['wthl'][idx,:]
 wp = fpcomp['AVV_W'][0,:,:,:]
@@ -169,9 +181,45 @@ for i in range(226):
 dn = np.mean(fpcomp['AVV_THV'][0,:,:,:]*(wp),axis=(1,2))
 
 # %%
-a = ['ab','bc','hi','lo']
-a = np.array(a)
-np.where(a=='ab')[0][0]
+idx = 66
+dt = np.mean(fptrim['thv'][idx:idx+1,:],axis=(0))
+dn = np.mean(fpcomp['AVV_THV'][0,:,:,:],axis=(1,2))
+
+# %%
+fptrim['wqv']
+
+# %%
+fpcomp['AVS_LH']
+
+# %%
+density = fpcomp['AVV_RHO'][0,0,:,:]
+rhocp = 1004.64*density
+rholv = 2500827*density
+lh = fpcomp['AVS_LH'][0,:]/rholv
+sh = fpcomp['AVS_SH'][0,:]/rhocp
+
+# %%
+plt.imshow(sh,cmap='Spectral_r')
+plt.colorbar()
+
+# %%
+data.shape
+
+# %%
+d2 = data[0:30,:]
+d1 = np.nanmean(d2,axis=0)
+print(d2.shape)
+print(d1.shape)
+d3 = np.broadcast_to(d1,d2.shape)
+print(d3.shape)
+
+# %%
+xs = [1,5,7,3,4]
+ys = [10,15,16,13,11]
+d2[0,ys]
+
+# %%
+plt.imshow(d2-d3)
 
 # %%
 plt.plot(dt)
